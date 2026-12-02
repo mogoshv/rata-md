@@ -1,0 +1,55 @@
+# Checks every bank page once a day, updates the offers in index.html when a rate
+# changed (see tools/update_rates.py for the checks), rebuilds all pages and commits.
+# Needs the repository secret ANTHROPIC_API_KEY.
+name: Update rates
+
+on:
+  schedule:
+    - cron: "0 4 * * *"   # 06:00 in Chișinău in winter, 07:00 in summer
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-read every page, ignoring the cache"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install playwright==1.48.0 "anthropic>=2,<3"
+          python -m playwright install --with-deps chromium
+      - name: Check rates on the bank websites
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/update_rates.py ${{ inputs.force && '--force' || '' }}
+      - name: Rebuild pages
+        if: always()
+        run: python tools/build.py
+      - name: Commit changes, if any
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Daily rate check $(date -u +%F)"
+            git pull --rebase
+            git push
+          else
+            echo "Nothing changed."
+          fi
