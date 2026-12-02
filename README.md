@@ -36,16 +36,30 @@ needs a URL slug in `BANK_SLUG` there (the build stops and says so).
 
 ## Daily rate check
 
-`.github/workflows/update-rates.yml` runs `tools/update_rates.py` every morning: it opens each bank page,
-skips pages whose figures did not change since the last run (`tools/.rates-cache.json`), and asks Claude to
-read the current figures for the changed ones, each with a verbatim quote from the page. A figure is applied
-only if the quote is on the page and contains the number, the value is in range, and a rate moved by no more
-than 3 points; everything else is listed under "Needs review" in the run summary and left unchanged. If at
-least 80% of pages were read, the "data as of" date moves to today. Then the pages are rebuilt and committed.
+`tools/update_rates.py` opens each bank page, skips pages whose figures did not change since the last run
+(`tools/.rates-cache.json`), and has Claude read the current figures for the changed ones, each with a
+verbatim quote from the page. A figure is applied only if the quote is on the page and contains the number,
+the value is in range, and a rate moved by no more than 3 points; everything else is listed under
+"Needs review" and left unchanged. If at least 80% of pages were read, the "data as of" date moves to today.
+Then the pages are rebuilt (`tools/build.py`) and committed.
 
-Needs the repository secret `ANTHROPIC_API_KEY` (Settings → Secrets and variables → Actions). Model:
-`claude-opus-5-5` by default, or set `RATES_MODEL`. Run it by hand from the Actions tab ("Run workflow",
-tick "force" to re-read every page), or locally: `python3 tools/update_rates.py --dry-run`.
+**How it runs now: a Claude Code scheduled task on the owner's Mac** (daily, ~07:13), no API key:
+
+```
+python3 tools/update_rates.py --extract        # page texts + products to check -> tools/.extract/
+# the session reads the pages marked needs_reading and writes tools/.extract/answers.json:
+#   {"<page url>": {"offers": [{id, found, rateMin, rateMax, aprMin, aprMax,
+#                               minAmount, maxAmount, minTerm, maxTerm, evidence, note}]}}
+python3 tools/update_rates.py --apply tools/.extract/answers.json   # same checks, updates index.html
+python3 tools/build.py
+```
+
+Add `--force` to `--extract` to re-read every page; add `--dry-run` to `--apply` to see the report without
+writing. The reading rules for the session are in `extract.json` → `instructions`.
+
+**Alternative: GitHub Action with the Claude API.** `.github/workflows/update-rates.yml` does the same with
+`ANTHROPIC_API_KEY` (repository secret). It is manual-only for now; to run it daily, add the secret and
+restore the `schedule` trigger (see the comment in the file).
 
 ## When updating data by hand
 

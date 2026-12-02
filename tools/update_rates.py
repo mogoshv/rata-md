@@ -15,8 +15,21 @@ If at least MIN_CHECKED of the pages were read, the "data as of" date moves to t
 the site shows when the rates were last verified. Then run tools/build.py to regenerate
 the pages. A Markdown report goes to stdout and to $GITHUB_STEP_SUMMARY.
 
-Run:   ANTHROPIC_API_KEY=... python3 tools/update_rates.py [--dry-run] [--force]
-       --force ignores the cache and re-reads every page.
+Two ways to run it:
+
+  With the Claude API (GitHub Action, needs ANTHROPIC_API_KEY):
+      python3 tools/update_rates.py [--dry-run] [--force]
+
+  Without the API, from a Claude Code session (the daily scheduled task):
+      python3 tools/update_rates.py --extract [--force]
+          saves each page's text and the products to check in tools/.extract/
+          (extract.json lists the pages; pages that need reading have "needs_reading": true)
+      ...the session reads those pages and writes tools/.extract/answers.json:
+          {"<page url>": {"offers": [{id, found, rateMin, ..., evidence, note}, ...]}, ...}
+      python3 tools/update_rates.py --apply tools/.extract/answers.json [--dry-run]
+          runs the same checks on the answers and updates index.html.
+
+--force ignores the cache and re-reads every page.
 Env:   RATES_MODEL (default claude-opus-5-5), CHROME (path to a local Chrome).
 """
 import asyncio
@@ -27,12 +40,12 @@ import os
 import re
 import sys
 
-import anthropic
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "index.html")
 CACHE = os.path.join(ROOT, "tools", ".rates-cache.json")
+EXTRACT_DIR = os.path.join(ROOT, "tools", ".extract")
 MODEL = os.environ.get("RATES_MODEL", "claude-opus-5-5")
 MAX_RATE_JUMP = 3.0      # percentage points; a bigger move waits for a human
 MIN_CHECKED = 0.8        # share of pages that must be read for the date to move
@@ -143,9 +156,14 @@ def number_forms(x):
 
 
 # ───────── Claude ─────────
+def listing_for(offers):
+    return [{"id": i, "product": o["product"]["ro"], "category": o["category"], "currency": o.get("currency"),
+             **{f: o.get(f) for f in FIELDS}} for i, o in offers]
+
+
 def ask_claude(client, url, text, offers):
-    listing = [{"id": i, "product": o["product"]["ro"], "category": o["category"], "currency": o.get("currency"),
-                **{f: o.get(f) for f in FIELDS}} for i, o in offers]
+    import anthropic
+    listing = listing_for(offers)
     content = ("Page: %s\n\nProducts rata.md lists for this page (current figures):\n%s\n\n"
                "<page_text>\n%s\n</page_text>" % (url, json.dumps(listing, ensure_ascii=False, indent=1), text))
     try:
@@ -251,43 +269,108 @@ def next_history(history, before, after, today):
 
 
 # ───────── main ─────────
-def main():
-    dry = "--dry-run" in sys.argv
-    force = "--force" in sys.argv
-    today = datetime.date.today().isoformat()
+def load():
     src = open(SRC, encoding="utf-8").read()
     offers, _ = read_block(src, "offers-data")
     history, _ = read_block(src, "rate-history")
-    before = json.loads(json.dumps(offers))
     cache = json.load(open(CACHE, encoding="utf-8")) if os.path.exists(CACHE) else {}
-
     by_url = {}
     for i, o in enumerate(offers):
         by_url.setdefault(o["url"], []).append((i, o))
+    return src, offers, history, cache, by_url
+
+
+def extract(force):
+    """Save page texts and what to check, for a Claude Code session to read."""
+    _, _, _, cache, by_url = load()
     print("Reading %d bank pages…" % len(by_url), file=sys.stderr)
     texts = asyncio.run(fetch_pages(list(by_url)))
+    pages_dir = os.path.join(EXTRACT_DIR, "pages")
+    os.makedirs(pages_dir, exist_ok=True)
+    for f in os.listdir(pages_dir):
+        os.remove(os.path.join(pages_dir, f))
+    pages = []
+    for n, (url, items) in enumerate(by_url.items(), 1):
+        text = texts.get(url)
+        entry = {"url": url, "loaded": bool(text and len(text) >= 200)}
+        if entry["loaded"]:
+            name = "pages/%02d.txt" % n
+            with open(os.path.join(EXTRACT_DIR, name), "w", encoding="utf-8") as f:
+                f.write(text)
+            fp = rate_fingerprint(text)
+            entry.update(text_file=name, fingerprint=fp,
+                         needs_reading=force or cache.get(url) != fp,
+                         offers=listing_for(items))
+        pages.append(entry)
+    for f in ("answers.json",):
+        if os.path.exists(os.path.join(EXTRACT_DIR, f)):
+            os.remove(os.path.join(EXTRACT_DIR, f))
+    meta = {"date": datetime.date.today().isoformat(), "force": force, "instructions": SYSTEM,
+            "answer_schema": SCHEMA["properties"]["offers"]["items"], "pages": pages}
+    with open(os.path.join(EXTRACT_DIR, "extract.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+    todo = [p for p in pages if p.get("needs_reading")]
+    print("Saved to %s: %d pages, %d need reading, %d did not load." % (
+        EXTRACT_DIR, len(pages), len(todo), sum(not p["loaded"] for p in pages)))
+    for p in todo:
+        print("  %s  %s  (%d products)" % (p["text_file"], p["url"], len(p["offers"])))
 
-    client = anthropic.Anthropic() if not dry or os.environ.get("ANTHROPIC_API_KEY") else None
+
+def run(dry, force, answers_file=None):
+    today = datetime.date.today().isoformat()
+    src, offers, history, cache, by_url = load()
+    before = json.loads(json.dumps(offers))
+
+    if answers_file:
+        meta = json.load(open(os.path.join(EXTRACT_DIR, "extract.json"), encoding="utf-8"))
+        answers = json.load(open(answers_file, encoding="utf-8"))
+        texts, fps, need = {}, {}, {}
+        for p in meta["pages"]:
+            if p["loaded"]:
+                texts[p["url"]] = open(os.path.join(EXTRACT_DIR, p["text_file"]), encoding="utf-8").read()
+                fps[p["url"]] = p["fingerprint"]
+                need[p["url"]] = p["needs_reading"]
+        source = "Claude Code session (extract %s)" % meta["date"]
+
+        def get_answer(url, text, items):
+            a = answers.get(url)
+            if a is None:
+                return None, "no answer in %s" % os.path.basename(answers_file)
+            a = a.get("offers") if isinstance(a, dict) else a
+            return (a, None) if isinstance(a, list) else (None, "answer is not a list of offers")
+    else:
+        print("Reading %d bank pages…" % len(by_url), file=sys.stderr)
+        texts = asyncio.run(fetch_pages(list(by_url)))
+        fps = {u: rate_fingerprint(t) for u, t in texts.items() if t}
+        need = {u: force or cache.get(u) != fp for u, fp in fps.items()}
+        source = "model %s" % MODEL
+        client = None
+        if not dry or os.environ.get("ANTHROPIC_API_KEY"):
+            import anthropic
+            client = anthropic.Anthropic()
+
+        def get_answer(url, text, items):
+            if client is None:
+                return None, "changed, not checked (dry run without API key)"
+            return ask_claude(client, url, text, items)
+
     changes, held, failed, unchanged, read = [], [], [], 0, 0
     for url, items in by_url.items():
         text = texts.get(url)
         if not text or len(text) < 200:
             failed.append((url, "page did not load"))
             continue
-        fp = rate_fingerprint(text)
-        if not force and cache.get(url) == fp:
+        fp = fps[url]
+        if not need.get(url, True):
             unchanged += 1
             read += 1
             continue
-        if client is None:
-            failed.append((url, "changed, not checked (dry run without API key)"))
-            continue
-        answer, err = ask_claude(client, url, text, items)
+        answer, err = get_answer(url, text, items)
         if err:
             failed.append((url, err))
             continue
         read += 1
-        got = {a.get("id"): a for a in answer}
+        got = {a.get("id"): a for a in answer if isinstance(a, dict)}
         page_ok = True
         for i, o in items:
             a = got.get(i)
@@ -307,7 +390,7 @@ def main():
 
     share = read / len(by_url)
     report = ["## Rate check %s" % today, "",
-              "Pages read: %d of %d (%d unchanged since last check). Model: %s." % (read, len(by_url), unchanged, MODEL), ""]
+              "Pages read: %d of %d (%d unchanged since last check). Source: %s." % (read, len(by_url), unchanged, source), ""]
     if changes:
         report += ["### Updated", ""] + ["- %s — %s: %s %s → %s" % (o["bank"], o["product"]["ro"], f, a, b) for o, f, a, b in changes] + [""]
     if held:
@@ -336,7 +419,21 @@ def main():
         json.dump(cache, f, indent=1, sort_keys=True)
         f.write("\n")
     if not advance:
-        sys.exit(1)  # fail the workflow run so GitHub emails the repository owner
+        sys.exit(1)  # fail the run so the owner hears about it
+
+
+def main():
+    args = sys.argv[1:]
+    dry, force = "--dry-run" in args, "--force" in args
+    if "--extract" in args:
+        extract(force)
+    elif "--apply" in args:
+        k = args.index("--apply")
+        if k + 1 >= len(args):
+            sys.exit("usage: update_rates.py --apply tools/.extract/answers.json [--dry-run]")
+        run(dry, force, answers_file=args[k + 1])
+    else:
+        run(dry, force)
 
 
 if __name__ == "__main__":

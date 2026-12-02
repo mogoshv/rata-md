@@ -1,11 +1,12 @@
 # Checks every bank page once a day, updates the offers in index.html when a rate
 # changed (see tools/update_rates.py for the checks), rebuilds all pages and commits.
 # Needs the repository secret ANTHROPIC_API_KEY.
+# Manual only for now: the daily check runs as a Claude Code scheduled task on the
+# owner's Mac (update_rates.py --extract / --apply, no API key). To move it back here,
+# add the secret and restore:  schedule: [{cron: "0 4 * * *"}]
 name: Update rates
 
 on:
-  schedule:
-    - cron: "0 4 * * *"   # 06:00 in Chișinău in winter, 07:00 in summer
   workflow_dispatch:
     inputs:
       force:
