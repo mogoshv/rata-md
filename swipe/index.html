@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#09090b">
+<title>rata.md — swipe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:240 10% 3.9%;--fg:0 0% 98%;--muted:240 5% 64.9%;--line:240 4% 20%;
+  --surface:240 6% 10%;--surface-2:240 5% 15%;
+  --like:346 87% 60%;--skip:240 5% 65%;--ok:142 70% 55%;
+  --c-consumer:217 91% 62%;--c-mortgage:32 95% 55%;--c-card:263 85% 70%;
+  --tab-h:60px;--top-h:56px;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:#000;color:hsl(var(--fg));font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* phone-width stage, centred on desktop */
+.app{position:relative;height:100dvh;max-width:480px;margin:0 auto;background:hsl(var(--bg));overflow:hidden}
+@media (min-width:520px){.app{border-inline:1px solid hsl(var(--line))}}
+
+/* top bar */
+.top{
+  position:absolute;inset:0 0 auto 0;z-index:20;height:calc(var(--top-h) + var(--sat));padding:var(--sat) 12px 0;
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(hsl(var(--bg)/.92),hsl(var(--bg)/0));pointer-events:none;
+}
+.top>*{pointer-events:auto}
+.logo{font-weight:800;letter-spacing:-.02em;font-size:17px;text-decoration:none;color:inherit}
+.logo i{font-style:normal;color:hsl(var(--muted))}
+.pill{
+  margin-inline:auto;display:flex;align-items:center;gap:6px;min-width:0;max-width:62%;
+  padding:8px 12px;border-radius:999px;background:hsl(var(--surface-2)/.9);border:1px solid hsl(var(--line));
+  font-size:13px;font-weight:600;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill svg{flex:none;opacity:.7}
+.icon-btn{
+  width:38px;height:38px;border-radius:999px;display:grid;place-items:center;flex:none;
+  background:hsl(var(--surface-2)/.9);border:1px solid hsl(var(--line));
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:12px;font-weight:700;
+}
+.icon-btn.spin svg{animation:spin .7s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* views */
+.view{position:absolute;inset:0 0 calc(var(--tab-h) + var(--sab)) 0;display:none}
+.view.on{display:block}
+
+/* feed */
+.feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.slide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden}
+.card{
+  position:absolute;inset:0;padding:calc(var(--top-h) + var(--sat) + 8px) 18px 18px;
+  display:flex;flex-direction:column;touch-action:pan-y;will-change:transform;
+  background:
+    radial-gradient(120% 60% at 85% 0%,hsl(var(--tint)/.32),transparent 60%),
+    radial-gradient(90% 50% at 0% 100%,hsl(var(--tint)/.16),transparent 65%),
+    hsl(var(--bg));
+}
+.card.drag{transition:none}
+.card.settle{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
+.c-consumer{--tint:var(--c-consumer)}.c-mortgage{--tint:var(--c-mortgage)}.c-card{--tint:var(--c-card)}
+
+.meta{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:hsl(var(--muted));font-weight:600}
+.badge{padding:4px 10px;border-radius:999px;background:hsl(var(--tint)/.18);color:hsl(var(--tint));font-weight:700;letter-spacing:.02em}
+.best{background:hsl(var(--ok)/.16);color:hsl(var(--ok))}
+
+.bank{display:flex;align-items:center;gap:12px;margin-top:18px;padding-right:64px}
+.ava{
+  width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;
+  font-weight:800;font-size:16px;color:#fff;background:hsl(var(--hue) 60% 42%);
+}
+.bank b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.bank small{display:block;font-size:13.5px;color:hsl(var(--muted));line-height:1.3}
+
+.hero{margin-top:auto}
+.hero .lbl{font-size:12.5px;color:hsl(var(--muted));font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.rate{font-size:clamp(56px,19vw,84px);font-weight:700;letter-spacing:-.05em;line-height:1;margin:2px 0 0 -3px;white-space:nowrap}
+.rate sup{font-size:.36em;font-weight:600;color:hsl(var(--muted));margin-left:4px;vertical-align:top;position:relative;top:.35em}
+.rate .to{display:block;font-size:17px;color:hsl(var(--muted));letter-spacing:-.01em;font-weight:600;margin:6px 0 0 3px}
+
+.stats{display:grid;grid-template-columns:1.3fr .9fr 1.1fr;gap:8px;margin-top:18px}
+.stat{padding:11px 12px;border-radius:14px;background:hsl(var(--surface)/.82);border:1px solid hsl(var(--line));min-width:0}
+.stat .k{font-size:11px;color:hsl(var(--muted));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-size:16px;font-weight:700;margin-top:2px;white-space:nowrap}
+.stat .v small{font-size:11px;color:hsl(var(--muted));font-weight:600}
+.stat.main{background:hsl(var(--fg));color:hsl(var(--bg));border-color:transparent}
+.stat.main .k,.stat.main .v small{color:hsl(var(--bg)/.62)}
+.stat.main .v{font-size:19px}
+
+.cond{margin-top:14px;font-size:13.5px;color:hsl(var(--fg)/.82);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;background:hsl(var(--surface-2));color:hsl(var(--fg)/.85)}
+.cta{
+  margin-top:16px;height:50px;border-radius:14px;background:hsl(var(--surface-2));border:1px solid hsl(var(--line));
+  display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;text-decoration:none;color:inherit;
+}
+
+/* action rail */
+.rail{position:absolute;right:12px;top:50%;transform:translateY(-58%);display:flex;flex-direction:column;gap:14px;z-index:5}
+.act{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:hsl(var(--fg)/.85)}
+.act i{
+  width:50px;height:50px;border-radius:999px;display:grid;place-items:center;
+  background:hsl(var(--surface-2)/.85);border:1px solid hsl(var(--line));transition:transform .15s,background .2s;
+}
+.act:active i{transform:scale(.9)}
+.act.like.on i{background:hsl(var(--like));border-color:transparent}
+.act.like.on svg{fill:#fff;stroke:#fff}
+.act.like.pop i{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.28)}}
+
+/* swipe stamps */
+.stamp{
+  position:absolute;top:calc(var(--top-h) + var(--sat) + 70px);z-index:6;padding:6px 14px;border-radius:12px;
+  font-weight:800;font-size:22px;letter-spacing:.04em;border:3px solid;opacity:0;pointer-events:none;
+}
+.stamp.yes{left:18px;color:hsl(var(--like));transform:rotate(-12deg)}
+.stamp.no{right:18px;color:hsl(var(--skip));transform:rotate(12deg)}
+.burst{position:absolute;left:50%;top:45%;z-index:7;pointer-events:none;transform:translate(-50%,-50%) scale(0);opacity:0}
+.burst.go{animation:burst .7s ease-out}
+@keyframes burst{15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
+
+.hint{
+  position:absolute;left:0;right:0;top:34%;z-index:8;display:flex;justify-content:center;pointer-events:none;
+  animation:bob 1.6s ease-in-out infinite;
+}
+.hint span{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:#000a;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@keyframes bob{50%{transform:translateY(-7px)}}
+
+/* empty / end slides */
+.end{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 32px;gap:10px}
+.end h2{font-size:22px;letter-spacing:-.02em}
+.end p{color:hsl(var(--muted));font-size:14px;max-width:30ch}
+.btn{height:48px;padding:0 20px;border-radius:14px;font-weight:700;background:hsl(var(--fg));color:hsl(var(--bg));margin-top:10px}
+.btn.ghost{background:hsl(var(--surface-2));color:hsl(var(--fg));border:1px solid hsl(var(--line))}
+
+/* liked view */
+.page{height:100%;overflow-y:auto;padding:calc(var(--top-h) + var(--sat) + 8px) 16px 24px}
+.page h1{font-size:24px;letter-spacing:-.03em;margin-bottom:2px}
+.page .sub{color:hsl(var(--muted));font-size:13.5px;margin-bottom:16px}
+.row{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:hsl(var(--surface));border:1px solid hsl(var(--line));margin-bottom:8px}
+.row .ava{width:40px;height:40px;border-radius:12px;font-size:14px}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t small{display:block;font-size:12.5px;color:hsl(var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .n{text-align:right;flex:none}
+.row .n b{display:block;font-size:15px}
+.row .n small{font-size:11.5px;color:hsl(var(--muted))}
+.row .x{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;color:hsl(var(--muted));flex:none}
+.row.top1{border-color:hsl(var(--ok)/.5);background:hsl(var(--ok)/.08)}
+.row a{color:inherit;text-decoration:none;display:contents}
+
+/* tab bar */
+.tabs{
+  position:absolute;inset:auto 0 0 0;z-index:30;height:calc(var(--tab-h) + var(--sab));padding-bottom:var(--sab);
+  display:grid;grid-template-columns:repeat(2,1fr);background:hsl(var(--bg));border-top:1px solid hsl(var(--line));
+}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:hsl(var(--muted));position:relative}
+.tab.on{color:hsl(var(--fg))}
+.tab em{position:absolute;top:8px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:hsl(var(--like));color:#fff;font-style:normal;font-size:10.5px;line-height:17px;font-weight:700}
+.tab em:empty{display:none}
+
+/* params sheet */
+.scrim{position:absolute;inset:0;z-index:40;background:#000a;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet{
+  position:absolute;inset:auto 0 0 0;z-index:41;background:hsl(var(--surface));border-radius:24px 24px 0 0;
+  padding:10px 18px calc(18px + var(--sab));transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);
+  max-height:92%;overflow-y:auto;
+}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .sheet{transform:none}
+.grab{width:38px;height:4px;border-radius:9px;background:hsl(var(--line));margin:0 auto 14px}
+.sheet h2{font-size:21px;letter-spacing:-.02em}
+.sheet .sub{color:hsl(var(--muted));font-size:13.5px;margin:2px 0 16px}
+.fl{font-size:12px;font-weight:700;color:hsl(var(--muted));text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.fl output{font-size:20px;color:hsl(var(--fg));text-transform:none;letter-spacing:-.02em}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button,.opts button{height:46px;border-radius:12px;background:hsl(var(--surface-2));border:1px solid hsl(var(--line));font-weight:600;font-size:14px}
+.seg button.on,.opts button.on{background:hsl(var(--fg));color:hsl(var(--bg));border-color:transparent}
+.opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+input[type=range]{width:100%;height:32px;accent-color:hsl(var(--fg));background:none}
+.sheet .btn{width:100%;height:54px;margin-top:22px;font-size:16px}
+
+.toast{position:absolute;left:50%;bottom:calc(var(--tab-h) + var(--sab) + 14px);z-index:50;transform:translate(-50%,20px);opacity:0;transition:.25s;
+  padding:9px 14px;border-radius:999px;background:hsl(var(--fg));color:hsl(var(--bg));font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="logo" href="/">rata<i>.md</i></a>
+    <button class="pill" id="pill" aria-haspopup="dialog">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <span id="pillText"></span>
+    </button>
+    <button class="icon-btn" id="refresh" aria-label="Refresh">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="lang" aria-label="Language"></button>
+  </header>
+
+  <main class="view on" id="v-feed"><div class="feed" id="feed"></div></main>
+  <main class="view" id="v-liked"><div class="page" id="liked"></div></main>
+
+  <nav class="tabs">
+    <button class="tab on" data-v="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6"/></svg><span data-t="tabFeed"></span></button>
+    <button class="tab" data-v="liked"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span data-t="tabLiked"></span><em id="likeCount"></em></button>
+  </nav>
+
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="grab"></div>
+    <h2 id="shTitle" data-t="shTitle"></h2>
+    <p class="sub" data-t="shSub"></p>
+    <div class="seg" id="segCat"></div>
+    <div class="fl"><span id="amtLbl"></span><output class="mono" id="amtOut"></output></div>
+    <input type="range" id="amt" aria-labelledby="amtLbl">
+    <div id="termBox">
+      <div class="fl"><span data-t="term"></span></div>
+      <div class="opts" id="terms"></div>
+    </div>
+    <button class="btn" id="go"></button>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+const T={
+ ro:{tabFeed:'Oferte',tabLiked:'Salvate',shTitle:'Ce cauți?',shSub:'Alege parametrii, apoi derulează ofertele băncilor.',
+  consumer:'Consum',mortgage:'Ipotecă',card:'Card',amount:'Suma',limit:'Limita dorită',term:'Termen',show:n=>`Arată ${n} oferte`,none:'Nicio ofertă',
+  months:'luni',years:'ani',mo:'lună',rateFrom:'Dobândă de la',rate:'Dobândă',pay:'Rata lunară',apr:'DAE',over:'Supraplată',limitTo:'Limită până la',
+  like:'Salvează',skip:'Ascunde',share:'Trimite',bank:'La bancă',best:'Cea mai mică rată',fixed:'fixă',floating:'flotantă',mixed:'mixtă',
+  yes:'SALVAT',no:'NU',hint:'↑ următoarea · → salvează · ← ascunde',
+  endT:'Ai văzut tot',endP:(a,b)=>`${a} oferte văzute, ${b} salvate.`,seeLiked:'Compară salvatele',change:'Schimbă parametrii',
+  emptyT:'Nimic pentru acești parametri',emptyP:'Încearcă altă sumă sau alt termen.',
+  likedT:'Salvate',likedS:'Sortate după rata lunară pentru parametrii tăi.',likedEmpty:'Glisează la dreapta sau apasă inima ca să salvezi o ofertă.',toFeed:'La oferte',
+  updated:'Oferte actualizate',saved:'Salvat',hidden:'Ascuns',copied:'Link copiat',to:'până la',na:'la cerere'},
+ ru:{tabFeed:'Предложения',tabLiked:'Избранное',shTitle:'Что ищете?',shSub:'Задайте параметры и листайте предложения банков.',
+  consumer:'Потребительский',mortgage:'Ипотека',card:'Карта',amount:'Сумма',limit:'Желаемый лимит',term:'Срок',show:n=>`Показать ${n}`,none:'Нет предложений',
+  months:'мес.',years:'лет',mo:'мес.',rateFrom:'Ставка от',rate:'Ставка',pay:'Платёж в месяц',apr:'ГПС',over:'Переплата',limitTo:'Лимит до',
+  like:'В избранное',skip:'Скрыть',share:'Поделиться',bank:'В банк',best:'Минимальный платёж',fixed:'фиксированная',floating:'плавающая',mixed:'смешанная',
+  yes:'БЕРУ',no:'НЕТ',hint:'↑ дальше · → в избранное · ← скрыть',
+  endT:'Вы всё посмотрели',endP:(a,b)=>`Просмотрено ${a}, в избранном ${b}.`,seeLiked:'Сравнить избранное',change:'Изменить параметры',
+  emptyT:'Под эти параметры ничего нет',emptyP:'Попробуйте другую сумму или срок.',
+  likedT:'Избранное',likedS:'Отсортировано по платежу для ваших параметров.',likedEmpty:'Свайпните вправо или нажмите на сердце, чтобы сохранить предложение.',toFeed:'К предложениям',
+  updated:'Предложения обновлены',saved:'Сохранено',hidden:'Скрыто',copied:'Ссылка скопирована',to:'до',na:'по запросу'},
+ en:{tabFeed:'Offers',tabLiked:'Saved',shTitle:'What do you need?',shSub:'Set your parameters, then scroll through bank offers.',
+  consumer:'Consumer',mortgage:'Mortgage',card:'Card',amount:'Amount',limit:'Desired limit',term:'Term',show:n=>`Show ${n} offers`,none:'No offers',
+  months:'mo',years:'yrs',mo:'mo',rateFrom:'Rate from',rate:'Rate',pay:'Monthly payment',apr:'APR',over:'Overpayment',limitTo:'Limit up to',
+  like:'Save',skip:'Hide',share:'Share',bank:'Go to bank',best:'Lowest payment',fixed:'fixed',floating:'floating',mixed:'mixed',
+  yes:'SAVED',no:'NOPE',hint:'↑ next · → save · ← hide',
+  endT:'You have seen them all',endP:(a,b)=>`${a} offers viewed, ${b} saved.`,seeLiked:'Compare saved',change:'Change parameters',
+  emptyT:'Nothing for these parameters',emptyP:'Try a different amount or term.',
+  likedT:'Saved',likedS:'Sorted by monthly payment for your parameters.',likedEmpty:'Swipe right or tap the heart to save an offer.',toFeed:'Back to offers',
+  updated:'Offers refreshed',saved:'Saved',hidden:'Hidden',copied:'Link copied',to:'up to',na:'on request'}
+};
+const CAT={
+ consumer:{min:5000,max:500000,step:5000,def:100000,terms:[12,24,36,48,60],defTerm:36},
+ mortgage:{min:100000,max:3000000,step:50000,def:800000,terms:[60,120,180,240,300],defTerm:240},
+ card:{min:5000,max:350000,step:5000,def:30000,terms:[],defTerm:12}
+};
+const $=s=>document.querySelector(s), store={
+ get(k,d){try{const v=localStorage.getItem('swipe.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('swipe.'+k,JSON.stringify(v))}catch(e){}}
+};
+let lang=store.get('lang',(navigator.language||'').toLowerCase().startsWith('ru')?'ru':'ro');
+let P=store.get('params',null), firstRun=!P;
+P=P||{cat:'consumer',amount:CAT.consumer.def,term:CAT.consumer.defTerm};
+let liked=new Set(store.get('liked',[])), hidden=new Set(), offers=[], list=[], hintShown=store.get('hint',false);
+const t=k=>T[lang][k];
+const nf=n=>Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ');
+const pct=n=>String(+n.toFixed(2)).replace('.',lang==='en'?'.':',');
+const key=o=>o.bank+'|'+o.product.ro+'|'+o.category;
+const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const ini=s=>s.replace(/[^A-Za-zА-я ]/g,'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()||s.slice(0,2).toUpperCase();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pay=(a,r,n)=>{const m=r/1200;return m?a*m/(1-Math.pow(1+m,-n)):a/n};
+const termTxt=m=>m>=60&&m%12===0&&P.cat==='mortgage'?`${m/12} ${t('years')}`:`${m} ${t('months')}`;
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1400)}
+
+async function load(){
+  const h=await (await fetch('../index.html',{cache:'no-store'})).text();
+  const m=h.match(/<script type="application\/json" id="offers-data">([\s\S]*?)<\/script>/);
+  offers=JSON.parse(m[1]).map(o=>({...o,k:key(o)}));
+}
+function match(p){
+  return offers.filter(o=>o.category===p.cat&&o.rateMin!=null
+    &&(o.minAmount==null||p.amount>=o.minAmount)&&(o.maxAmount==null||p.amount<=o.maxAmount)
+    &&(p.cat==='card'||((o.minTerm==null||p.term>=o.minTerm)&&(o.maxTerm==null||p.term<=o.maxTerm))))
+   .map(o=>({...o,pay:pay(p.amount,o.rateMin,p.term)}))
+   .sort((a,b)=>(a.rateMin<=0)-(b.rateMin<=0)||a.rateMin-b.rateMin||(a.aprMin??99)-(b.aprMin??99));
+}
+
+/* ---------- feed ---------- */
+function slide(o,i,n){
+  const isCard=o.category==='card', over=o.pay*P.term-P.amount;
+  const rng=(a,b,f)=>a==null&&b==null?null:(a!=null&&b!=null?`${f(a)} – ${f(b)}`:`${t('to')} ${f(b??a)}`);
+  const chips=[t(o.rateType)||o.rateType, rng(o.minAmount,o.maxAmount,v=>nf(v))&&rng(o.minAmount,o.maxAmount,v=>nf(v))+' '+o.currency.split('/')[0],
+    !isCard&&rng(o.minTerm,o.maxTerm,v=>v)&&rng(o.minTerm,o.maxTerm,v=>v)+' '+t('months')].filter(Boolean);
+  const stats=isCard?`
+    <div class="stat main"><div class="k">${t('limitTo')}</div><div class="v mono">${o.maxAmount?nf(o.maxAmount):'—'} <small>MDL</small></div></div>
+    <div class="stat"><div class="k">${t('apr')}</div><div class="v mono">${o.aprMin!=null?pct(o.aprMin)+'%':'—'}</div></div>
+    <div class="stat"><div class="k">${t('term')}</div><div class="v mono">${o.maxTerm?o.maxTerm+' <small>'+t('months')+'</small>':'—'}</div></div>`:`
+    <div class="stat main"><div class="k">${t('pay')}</div><div class="v mono">${nf(o.pay)} <small>MDL</small></div></div>
+    <div class="stat"><div class="k">${t('apr')}</div><div class="v mono">${o.aprMin!=null?pct(o.aprMin)+'%':'—'}</div></div>
+    <div class="stat"><div class="k">${t('over')}</div><div class="v mono">${nf(over)}</div></div>`;
+  return `<section class="slide" data-k="${esc(o.k)}">
+   <article class="card c-${o.category}">
+    <div class="meta"><span class="badge ${i?'':'best'}">${i?t(o.category):t('best')}</span><span class="mono">${i+1} / ${n}</span></div>
+    <div class="bank"><div class="ava" style="--hue:${hue(o.bank)}">${ini(o.bank)}</div><div><b>${esc(o.bank)}</b><small>${esc(o.product[lang])}</small></div></div>
+    <div class="hero">
+      <div class="lbl">${o.rateMax?t('rateFrom'):t('rate')}</div>
+      <div class="rate mono">${pct(o.rateMin)}<sup>%</sup>${o.rateMax?`<span class="to">${t('to')} ${pct(o.rateMax)}%</span>`:''}</div>
+      <div class="stats">${stats}</div>
+      <p class="cond">${esc(o.conditions?.[lang]||'')}</p>
+      <div class="chips">${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+    </div>
+    <a class="cta" href="${esc(o.url)}" target="_blank" rel="noopener nofollow">${t('bank')} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+    <div class="stamp yes">${t('yes')}</div><div class="stamp no">${t('no')}</div>
+    <svg class="burst" width="110" height="110" viewBox="0 0 24 24" fill="hsl(346 87% 60%)"><path d="M12 21s-8-5-8-11.200A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 8 2.800C20 16 12 21 12 21z"/></svg>
+   </article>
+   <div class="rail">
+    <button class="act like ${liked.has(o.k)?'on':''}" data-a="like" aria-label="${t('like')}"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-7.500-10.500A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.900-7.500 10.500-7.500 10.500z"/></svg></i></button>
+    <button class="act" data-a="skip" aria-label="${t('skip')}"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></i></button>
+    <button class="act" data-a="share" aria-label="${t('share')}"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></i></button>
+   </div>
+   ${!i&&!hintShown?`<div class="hint"><span>${t('hint')}</span></div>`:''}
+  </section>`;
+}
+function renderFeed(keepPos){
+  const f=$('#feed'), pos=keepPos?f.scrollTop:0;
+  list=match(P).filter(o=>!hidden.has(o.k));
+  const n=list.length;
+  f.innerHTML=n?list.map((o,i)=>slide(o,i,n)).join('')+
+    `<section class="slide"><div class="end"><h2>${t('endT')}</h2><p id="endP">${t('endP')(n,list.filter(o=>liked.has(o.k)).length)}</p>
+      <button class="btn" data-go="liked">${t('seeLiked')}</button><button class="btn ghost" data-go="sheet">${t('change')}</button></div></section>`
+   :`<section class="slide"><div class="end"><h2>${t('emptyT')}</h2><p>${t('emptyP')}</p><button class="btn" data-go="sheet">${t('change')}</button></div></section>`;
+  f.scrollTop=pos;
+  $('#pillText').textContent=`${nf(P.amount)} MDL`+(P.cat==='card'?` · ${t('card')}`:` · ${termTxt(P.term)}`);
+  badge();
+}
+function badge(){$('#likeCount').textContent=liked.size||'';const e=$('#endP');if(e)e.textContent=t('endP')(list.length,list.filter(o=>liked.has(o.k)).length)}
+function setLike(k,on,el){
+  on?liked.add(k):liked.delete(k);store.set('liked',[...liked]);badge();
+  const s=el.closest('.slide'),b=s.querySelector('.like');b.classList.toggle('on',on);
+  if(on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');const h=s.querySelector('.burst');h.classList.remove('go');void h.offsetWidth;h.classList.add('go')}
+}
+function next(s){const n=s.nextElementSibling;if(n)$('#feed').scrollTo({top:n.offsetTop,behavior:'smooth'})}
+function hide(s){
+  hidden.add(s.dataset.k);const c=s.querySelector('.card');c.classList.add('settle');c.style.transform='translateX(-120%) rotate(-14deg)';c.style.opacity='0';
+  setTimeout(()=>renderFeed(true),260);toast(t('hidden'));
+}
+function killHint(){if(!hintShown){hintShown=true;store.set('hint',true);document.querySelectorAll('.hint').forEach(e=>e.remove())}}
+
+$('#feed').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){g.dataset.go==='sheet'?openSheet():show('liked');return}
+  const a=e.target.closest('[data-a]');if(!a)return;const s=a.closest('.slide'),k=s.dataset.k;killHint();
+  if(a.dataset.a==='like')setLike(k,!liked.has(k),a);
+  if(a.dataset.a==='skip')hide(s);
+  if(a.dataset.a==='share'){const o=list.find(x=>x.k===k),txt=`${o.bank} — ${o.product[lang]}: ${pct(o.rateMin)}%`;
+    navigator.share?navigator.share({title:'rata.md',text:txt,url:'https://rata.md/'}).catch(()=>{}):navigator.clipboard?.writeText(txt+' — https://rata.md/').then(()=>toast(t('copied')))}
+});
+$('#feed').addEventListener('scroll',()=>{if($('#feed').scrollTop>40)killHint()},{passive:true});
+
+/* horizontal swipe: right = like, left = hide; double tap = like */
+let g=null,lastTap=0;
+$('#feed').addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.card');if(!c||e.target.closest('a,button'))return;
+  g={c,x:e.clientX,y:e.clientY,dx:0,lock:null,id:e.pointerId};
+});
+$('#feed').addEventListener('pointermove',e=>{
+  if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(!g.lock){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;g.lock=Math.abs(dx)>Math.abs(dy)*1.2?'x':'y';
+    if(g.lock==='x'){g.c.setPointerCapture?.(g.id);g.c.classList.add('drag');g.c.classList.remove('settle')}}
+  if(g.lock!=='x')return;g.dx=dx;
+  g.c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;
+  g.c.querySelector('.yes').style.opacity=Math.max(0,Math.min(1,dx/90));
+  g.c.querySelector('.no').style.opacity=Math.max(0,Math.min(1,-dx/90));
+});
+function endSwipe(e){
+  if(!g)return;const {c,dx,lock}=g,s=c.closest('.slide');g=null;
+  if(lock!=='x'){
+    if(!lock&&e.type==='pointerup'){const now=Date.now();if(now-lastTap<300){setLike(s.dataset.k,true,c);killHint()}lastTap=now}
+    return}
+  c.classList.remove('drag');c.classList.add('settle');c.querySelectorAll('.stamp').forEach(x=>x.style.opacity=0);killHint();
+  if(dx>90){c.style.transform='';setLike(s.dataset.k,true,c);toast(t('saved'));setTimeout(()=>next(s),320)}
+  else if(dx<-90){hide(s)}
+  else c.style.transform='';
+}
+$('#feed').addEventListener('pointerup',endSwipe);$('#feed').addEventListener('pointercancel',endSwipe);
+
+/* ---------- liked ---------- */
+function renderLiked(){
+  const all=offers.filter(o=>liked.has(o.k)).map(o=>({...o,pay:pay(P.amount,o.rateMin??0,P.term)})).sort((a,b)=>a.pay-b.pay);
+  $('#liked').innerHTML=`<h1>${t('likedT')}</h1><p class="sub">${all.length?t('likedS'):t('likedEmpty')}</p>`+
+   (all.length?all.map((o,i)=>`<div class="row ${i?'':'top1'}" data-k="${esc(o.k)}">
+     <a href="${esc(o.url)}" target="_blank" rel="noopener nofollow">
+     <div class="ava" style="--hue:${hue(o.bank)}">${ini(o.bank)}</div>
+     <div class="t"><b>${esc(o.bank)}</b><small>${esc(o.product[lang])}</small></div>
+     <div class="n"><b class="mono">${o.category==='card'?pct(o.rateMin)+'%':nf(o.pay)}</b><small>${o.category==='card'?t('rate'):pct(o.rateMin)+'% · MDL/'+t('mo')}</small></div></a>
+     <button class="x" aria-label="${t('skip')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
+    :`<button class="btn" data-go="feed">${t('toFeed')}</button>`);
+}
+$('#liked').addEventListener('click',e=>{
+  if(e.target.closest('[data-go]'))return show('feed');
+  const x=e.target.closest('.x');if(!x)return;liked.delete(x.closest('.row').dataset.k);store.set('liked',[...liked]);badge();renderLiked();
+});
+function show(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.v===v));
+  if(v==='liked')renderLiked();if(v==='feed')renderFeed(true);
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- params sheet ---------- */
+let D={...P};
+function drawSheet(){
+  const c=CAT[D.cat];
+  $('#segCat').innerHTML=Object.keys(CAT).map(k=>`<button class="${k===D.cat?'on':''}" data-c="${k}">${t(k)}</button>`).join('');
+  $('#amtLbl').textContent=D.cat==='card'?t('limit'):t('amount');
+  const a=$('#amt');a.min=c.min;a.max=c.max;a.step=c.step;a.value=D.amount;$('#amtOut').textContent=nf(D.amount)+' MDL';
+  $('#termBox').style.display=c.terms.length?'':'none';
+  $('#terms').innerHTML=c.terms.map(m=>`<button class="${m===D.term?'on':''}" data-m="${m}">${D.cat==='mortgage'?m/12+' '+t('years'):m}</button>`).join('');
+  const n=match(D).length;$('#go').textContent=n?t('show')(n):t('none');
+}
+function openSheet(){D={...P};drawSheet();$('#app').classList.add('open')}
+function closeSheet(){$('#app').classList.remove('open')}
+$('#pill').onclick=openSheet;$('#scrim').onclick=()=>{if(!firstRun)closeSheet()};
+$('#segCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;D.cat=b.dataset.c;D.amount=CAT[D.cat].def;D.term=CAT[D.cat].defTerm;drawSheet()};
+$('#terms').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;D.term=+b.dataset.m;drawSheet()};
+$('#amt').oninput=e=>{D.amount=+e.target.value;$('#amtOut').textContent=nf(D.amount)+' MDL';const n=match(D).length;$('#go').textContent=n?t('show')(n):t('none')};
+$('#go').onclick=()=>{P={...D};store.set('params',P);firstRun=false;hidden.clear();closeSheet();show('feed');renderFeed()};
+
+/* ---------- chrome ---------- */
+function i18n(){
+  document.documentElement.lang=lang;$('#lang').textContent=lang.toUpperCase();
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+}
+$('#lang').onclick=()=>{lang={ro:'ru',ru:'en',en:'ro'}[lang];store.set('lang',lang);i18n();drawSheet();show(document.querySelector('.tab.on').dataset.v)};
+$('#refresh').onclick=async()=>{
+  const b=$('#refresh');b.classList.remove('spin');void b.offsetWidth;b.classList.add('spin');
+  try{await load()}catch(e){}hidden.clear();show('feed');renderFeed();toast(t('updated'));
+};
+(async()=>{
+  i18n();
+  try{await load()}catch(e){$('#feed').innerHTML='<section class="slide"><div class="end"><h2>:(</h2><p>offers-data</p></div></section>';return}
+  renderFeed();if(firstRun)openSheet();
+})();
+</script>
+</body>
+</html>
