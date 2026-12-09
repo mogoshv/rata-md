@@ -13,9 +13,9 @@
 :root{
   --bg:240 10% 3.9%;--fg:0 0% 98%;--muted:240 5% 64.9%;--line:240 4% 20%;
   --surface:240 6% 10%;--surface-2:240 5% 15%;
-  --like:346 87% 60%;--skip:240 5% 65%;--ok:142 70% 55%;
+  --like:346 87% 60%;--hot:32 92% 62%;--skip:240 5% 65%;--ok:142 70% 55%;
   --c-consumer:217 91% 62%;--c-mortgage:32 95% 55%;--c-card:263 85% 70%;
-  --tab-h:60px;--top-h:56px;
+  --tab-h:60px;--top-h:98px;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -35,19 +35,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* top bar */
 .top{
   position:absolute;inset:0 0 auto 0;z-index:20;height:calc(var(--top-h) + var(--sat));padding:var(--sat) 12px 0;
-  display:flex;align-items:center;gap:8px;
-  background:linear-gradient(hsl(var(--bg)/.92),hsl(var(--bg)/0));pointer-events:none;
+  display:grid;grid-template-columns:1fr auto auto;grid-template-rows:52px auto;align-items:center;gap:0 8px;
+  background:linear-gradient(hsl(var(--bg)/.96) 70%,hsl(var(--bg)/0));pointer-events:none;
 }
 .top>*{pointer-events:auto}
 .logo{font-weight:800;letter-spacing:-.02em;font-size:17px;text-decoration:none;color:inherit}
 .logo i{font-style:normal;color:hsl(var(--muted))}
-.pill{
-  margin-inline:auto;display:flex;align-items:center;gap:6px;min-width:0;max-width:62%;
-  padding:8px 12px;border-radius:999px;background:hsl(var(--surface-2)/.9);border:1px solid hsl(var(--line));
-  font-size:13px;font-weight:600;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+.filters{grid-column:1/-1;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.filters::-webkit-scrollbar{display:none}
+.fchip{
+  flex:none;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:999px;
+  background:hsl(var(--hot)/.14);color:hsl(var(--hot));border:1px solid hsl(var(--hot)/.3);font-size:12.5px;font-weight:600;white-space:nowrap;
 }
-.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill svg{flex:none;opacity:.7}
+.fchip.edit{background:hsl(var(--surface-2));color:hsl(var(--fg));border:1px solid hsl(var(--line));padding:0 10px}
 .icon-btn{
   width:38px;height:38px;border-radius:999px;display:grid;place-items:center;flex:none;
   background:hsl(var(--surface-2)/.9);border:1px solid hsl(var(--line));
@@ -80,7 +80,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .badge{padding:4px 10px;border-radius:999px;background:hsl(var(--tint)/.18);color:hsl(var(--tint));font-weight:700;letter-spacing:.02em}
 .best{background:hsl(var(--ok)/.16);color:hsl(var(--ok))}
 
-.bank{display:flex;align-items:center;gap:12px;margin-top:18px;padding-right:64px}
+.bank{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:14px;padding-right:64px}
+.logo-tile{height:46px;max-width:170px;padding:7px 10px;border-radius:12px;background:#fff;display:flex;align-items:center;flex:none}
+.logo-tile img{height:100%;max-width:100%;object-fit:contain;display:block}
+.row .logo-tile{height:40px;width:64px;padding:6px;justify-content:center}
 .ava{
   width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;
   font-weight:800;font-size:16px;color:#fff;background:hsl(var(--hue) 60% 42%);
@@ -135,12 +138,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .burst.go{animation:burst .7s ease-out}
 @keyframes burst{15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-70%) scale(1);opacity:0}}
 
-.hint{
-  position:absolute;left:0;right:0;top:34%;z-index:8;display:flex;justify-content:center;pointer-events:none;
-  animation:bob 1.6s ease-in-out infinite;
-}
-.hint span{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:#000a;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-@keyframes bob{50%{transform:translateY(-7px)}}
+.hint{position:absolute;left:0;right:64px;top:36%;z-index:8;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;text-align:center}
+.hint svg{color:hsl(var(--hot)/.85);width:28px;height:28px;animation:bob 1.6s ease-in-out infinite}
+.hint b{font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:hsl(var(--bg)/.7);color:hsl(var(--hot));border:1px solid hsl(var(--hot)/.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hint span{font-size:12px;font-weight:600;color:hsl(var(--fg)/.8);padding:5px 10px;border-radius:999px;background:#000a}
+@keyframes bob{0%,100%{transform:translateY(4px);opacity:.5}50%{transform:translateY(-8px);opacity:1}}
 
 /* empty / end slides */
 .end{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 32px;gap:10px}
@@ -191,9 +193,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .fl output{font-size:20px;color:hsl(var(--fg));text-transform:none;letter-spacing:-.02em}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button,.opts button{height:46px;border-radius:12px;background:hsl(var(--surface-2));border:1px solid hsl(var(--line));font-weight:600;font-size:14px}
-.seg button.on,.opts button.on{background:hsl(var(--fg));color:hsl(var(--bg));border-color:transparent}
+.seg button.on,.opts button.on,.tog.on{background:hsl(var(--hot)/.16);color:hsl(var(--hot));border-color:hsl(var(--hot)/.45)}
+.tog{height:46px;width:100%;margin-top:16px;border-radius:12px;background:hsl(var(--surface-2));border:1px solid hsl(var(--line));font-weight:600;font-size:14px}
 .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-input[type=range]{width:100%;height:32px;accent-color:hsl(var(--fg));background:none}
+input[type=range]{width:100%;height:32px;accent-color:hsl(var(--hot));background:none}
 .sheet .btn{width:100%;height:54px;margin-top:22px;font-size:16px}
 
 .toast{position:absolute;left:50%;bottom:calc(var(--tab-h) + var(--sab) + 14px);z-index:50;transform:translate(-50%,20px);opacity:0;transition:.25s;
@@ -206,14 +209,11 @@ input[type=range]{width:100%;height:32px;accent-color:hsl(var(--fg));background:
 <div class="app" id="app">
   <header class="top">
     <a class="logo" href="/">rata<i>.md</i></a>
-    <button class="pill" id="pill" aria-haspopup="dialog">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-      <span id="pillText"></span>
-    </button>
     <button class="icon-btn" id="refresh" aria-label="Refresh">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
     </button>
     <button class="icon-btn" id="lang" aria-label="Language"></button>
+    <div class="filters" id="filters" role="button" aria-haspopup="dialog"></div>
   </header>
 
   <main class="view on" id="v-feed"><div class="feed" id="feed"></div></main>
@@ -236,6 +236,7 @@ input[type=range]{width:100%;height:32px;accent-color:hsl(var(--fg));background:
       <div class="fl"><span data-t="term"></span></div>
       <div class="opts" id="terms"></div>
     </div>
+    <button class="tog" id="unsec" aria-pressed="false"></button>
     <button class="btn" id="go"></button>
   </section>
   <div class="toast" id="toast" role="status"></div>
@@ -247,7 +248,7 @@ const T={
   consumer:'Consum',mortgage:'Ipotecă',card:'Card',amount:'Suma',limit:'Limita dorită',term:'Termen',show:n=>`Arată ${n} oferte`,none:'Nicio ofertă',
   months:'luni',years:'ani',mo:'lună',rateFrom:'Dobândă de la',rate:'Dobândă',pay:'Rata lunară',apr:'DAE',over:'Supraplată',limitTo:'Limită până la',
   like:'Salvează',skip:'Ascunde',share:'Trimite',bank:'La bancă',best:'Cea mai mică rată',fixed:'fixă',floating:'flotantă',mixed:'mixtă',
-  yes:'SALVAT',no:'NU',hint:'↑ următoarea · → salvează · ← ascunde',
+  yes:'SALVAT',no:'NU',hint:'→ salvează · ← ascunde',hintUp:'Glisează în sus: următorul credit',unsecured:'Fără gaj',filters:'Filtre',
   endT:'Ai văzut tot',endP:(a,b)=>`${a} oferte văzute, ${b} salvate.`,seeLiked:'Compară salvatele',change:'Schimbă parametrii',
   emptyT:'Nimic pentru acești parametri',emptyP:'Încearcă altă sumă sau alt termen.',
   likedT:'Salvate',likedS:'Sortate după rata lunară pentru parametrii tăi.',likedEmpty:'Glisează la dreapta sau apasă inima ca să salvezi o ofertă.',toFeed:'La oferte',
@@ -256,7 +257,7 @@ const T={
   consumer:'Потребительский',mortgage:'Ипотека',card:'Карта',amount:'Сумма',limit:'Желаемый лимит',term:'Срок',show:n=>`Показать ${n}`,none:'Нет предложений',
   months:'мес.',years:'лет',mo:'мес.',rateFrom:'Ставка от',rate:'Ставка',pay:'Платёж в месяц',apr:'ГПС',over:'Переплата',limitTo:'Лимит до',
   like:'В избранное',skip:'Скрыть',share:'Поделиться',bank:'В банк',best:'Минимальный платёж',fixed:'фиксированная',floating:'плавающая',mixed:'смешанная',
-  yes:'БЕРУ',no:'НЕТ',hint:'↑ дальше · → в избранное · ← скрыть',
+  yes:'БЕРУ',no:'НЕТ',hint:'→ в избранное · ← скрыть',hintUp:'Листайте вверх: следующий кредит',unsecured:'Без залога',filters:'Фильтры',
   endT:'Вы всё посмотрели',endP:(a,b)=>`Просмотрено ${a}, в избранном ${b}.`,seeLiked:'Сравнить избранное',change:'Изменить параметры',
   emptyT:'Под эти параметры ничего нет',emptyP:'Попробуйте другую сумму или срок.',
   likedT:'Избранное',likedS:'Отсортировано по платежу для ваших параметров.',likedEmpty:'Свайпните вправо или нажмите на сердце, чтобы сохранить предложение.',toFeed:'К предложениям',
@@ -265,14 +266,14 @@ const T={
   consumer:'Consumer',mortgage:'Mortgage',card:'Card',amount:'Amount',limit:'Desired limit',term:'Term',show:n=>`Show ${n} offers`,none:'No offers',
   months:'mo',years:'yrs',mo:'mo',rateFrom:'Rate from',rate:'Rate',pay:'Monthly payment',apr:'APR',over:'Overpayment',limitTo:'Limit up to',
   like:'Save',skip:'Hide',share:'Share',bank:'Go to bank',best:'Lowest payment',fixed:'fixed',floating:'floating',mixed:'mixed',
-  yes:'SAVED',no:'NOPE',hint:'↑ next · → save · ← hide',
+  yes:'SAVED',no:'NOPE',hint:'→ save · ← hide',hintUp:'Swipe up for the next loan',unsecured:'Unsecured',filters:'Filters',
   endT:'You have seen them all',endP:(a,b)=>`${a} offers viewed, ${b} saved.`,seeLiked:'Compare saved',change:'Change parameters',
   emptyT:'Nothing for these parameters',emptyP:'Try a different amount or term.',
   likedT:'Saved',likedS:'Sorted by monthly payment for your parameters.',likedEmpty:'Swipe right or tap the heart to save an offer.',toFeed:'Back to offers',
   updated:'Offers refreshed',saved:'Saved',hidden:'Hidden',copied:'Link copied',to:'up to',na:'on request'}
 };
 const CAT={
- consumer:{min:5000,max:500000,step:5000,def:100000,terms:[12,24,36,48,60],defTerm:36},
+ consumer:{min:5000,max:500000,step:5000,def:100000,terms:[12,24,36,48,60],defTerm:60},
  mortgage:{min:100000,max:3000000,step:50000,def:800000,terms:[60,120,180,240,300],defTerm:240},
  card:{min:5000,max:350000,step:5000,def:30000,terms:[],defTerm:12}
 };
@@ -282,11 +283,13 @@ const $=s=>document.querySelector(s), store={
 };
 let lang=store.get('lang',(navigator.language||'').toLowerCase().startsWith('ru')?'ru':'ro');
 let P=store.get('params',null), firstRun=!P;
-P=P||{cat:'consumer',amount:CAT.consumer.def,term:CAT.consumer.defTerm};
+P=P||{cat:'consumer',amount:100000,term:60,unsecured:true};
 let liked=new Set(store.get('liked',[])), hidden=new Set(), offers=[], list=[], hintShown=store.get('hint',false);
 const t=k=>T[lang][k];
 const nf=n=>Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ');
 const pct=n=>String(+n.toFixed(2)).replace('.',lang==='en'?'.':',');
+const LOGO={maib:'maib.png',Moldindconbank:'moldindconbank.png','OTP Bank':'otp-bank.png',Energbank:'energbank.png',Eximbank:'eximbank.png','ProCredit Bank':'procredit-bank.png',Victoriabank:'victoriabank.webp',Comertbank:'comertbank.png',EuroCreditBank:'eurocreditbank.svg'};
+const logo=b=>LOGO[b]?`<div class="logo-tile"><img src="logos/${LOGO[b]}" alt="${esc(b)}" loading="lazy"></div>`:`<div class="ava" style="--hue:${hue(b)}">${ini(b)}</div>`;
 const key=o=>o.bank+'|'+o.product.ro+'|'+o.category;
 const hue=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
 const ini=s=>s.replace(/[^A-Za-zА-я ]/g,'').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()||s.slice(0,2).toUpperCase();
@@ -300,8 +303,9 @@ async function load(){
   const m=h.match(/<script type="application\/json" id="offers-data">([\s\S]*?)<\/script>/);
   offers=JSON.parse(m[1]).map(o=>({...o,k:key(o)}));
 }
+const secured=o=>/\bgaj\b|\bgarant|ipotec|\bauto\b|auto\b/i.test((o.product.ro+' '+(o.conditions?.ro||'')).replace(/f[aă]r[aă]\s+gaj(\s+imobiliar)?|negarantat/gi,''));
 function match(p){
-  return offers.filter(o=>o.category===p.cat&&o.rateMin!=null
+  return offers.filter(o=>o.category===p.cat&&o.rateMin!=null&&!(p.cat==='consumer'&&p.unsecured&&secured(o))
     &&(o.minAmount==null||p.amount>=o.minAmount)&&(o.maxAmount==null||p.amount<=o.maxAmount)
     &&(p.cat==='card'||((o.minTerm==null||p.term>=o.minTerm)&&(o.maxTerm==null||p.term<=o.maxTerm))))
    .map(o=>({...o,pay:pay(p.amount,o.rateMin,p.term)}))
@@ -324,7 +328,7 @@ function slide(o,i,n){
   return `<section class="slide" data-k="${esc(o.k)}">
    <article class="card c-${o.category}">
     <div class="meta"><span class="badge ${i?'':'best'}">${i?t(o.category):t('best')}</span><span class="mono">${i+1} / ${n}</span></div>
-    <div class="bank"><div class="ava" style="--hue:${hue(o.bank)}">${ini(o.bank)}</div><div><b>${esc(o.bank)}</b><small>${esc(o.product[lang])}</small></div></div>
+    <div class="bank">${logo(o.bank)}<div><b>${esc(o.bank)}</b><small>${esc(o.product[lang])}</small></div></div>
     <div class="hero">
       <div class="lbl">${o.rateMax?t('rateFrom'):t('rate')}</div>
       <div class="rate mono">${pct(o.rateMin)}<sup>%</sup>${o.rateMax?`<span class="to">${t('to')} ${pct(o.rateMax)}%</span>`:''}</div>
@@ -341,7 +345,7 @@ function slide(o,i,n){
     <button class="act" data-a="skip" aria-label="${t('skip')}"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></i></button>
     <button class="act" data-a="share" aria-label="${t('share')}"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></i></button>
    </div>
-   ${!i&&!hintShown?`<div class="hint"><span>${t('hint')}</span></div>`:''}
+   ${!i&&!hintShown?`<div class="hint"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11l6-6 6 6M6 18l6-6 6 6"/></svg><b>${t('hintUp')}</b><span>${t('hint')}</span></div>`:''}
   </section>`;
 }
 function renderFeed(keepPos){
@@ -353,7 +357,8 @@ function renderFeed(keepPos){
       <button class="btn" data-go="liked">${t('seeLiked')}</button><button class="btn ghost" data-go="sheet">${t('change')}</button></div></section>`
    :`<section class="slide"><div class="end"><h2>${t('emptyT')}</h2><p>${t('emptyP')}</p><button class="btn" data-go="sheet">${t('change')}</button></div></section>`;
   f.scrollTop=pos;
-  $('#pillText').textContent=`${nf(P.amount)} MDL`+(P.cat==='card'?` · ${t('card')}`:` · ${termTxt(P.term)}`);
+  $('#filters').innerHTML=[t(P.cat),nf(P.amount)+' MDL',P.cat!=='card'&&termTxt(P.term),P.cat==='consumer'&&P.unsecured&&t('unsecured')].filter(Boolean)
+    .map(c=>`<button class="fchip">${esc(c)}</button>`).join('')+`<button class="fchip edit" aria-label="${t('filters')}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>`;
   badge();
 }
 function badge(){$('#likeCount').textContent=liked.size||'';const e=$('#endP');if(e)e.textContent=t('endP')(list.length,list.filter(o=>liked.has(o.k)).length)}
@@ -367,7 +372,13 @@ function hide(s){
   hidden.add(s.dataset.k);const c=s.querySelector('.card');c.classList.add('settle');c.style.transform='translateX(-120%) rotate(-14deg)';c.style.opacity='0';
   setTimeout(()=>renderFeed(true),260);toast(t('hidden'));
 }
-function killHint(){if(!hintShown){hintShown=true;store.set('hint',true);document.querySelectorAll('.hint').forEach(e=>e.remove())}}
+let nudging=false;
+function nudge(){
+  if(hintShown||list.length<2)return;const f=$('#feed');
+  setTimeout(()=>{if(hintShown||f.scrollTop)return;nudging=true;f.style.scrollSnapType='none';f.scrollTo({top:110,behavior:'smooth'});
+    setTimeout(()=>{f.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{f.style.scrollSnapType='';nudging=false},500)},750)},1100);
+}
+function killHint(){if(nudging)return;if(!hintShown){hintShown=true;store.set('hint',true);document.querySelectorAll('.hint').forEach(e=>e.remove())}}
 
 $('#feed').addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){g.dataset.go==='sheet'?openSheet():show('liked');return}
@@ -412,7 +423,7 @@ function renderLiked(){
   $('#liked').innerHTML=`<h1>${t('likedT')}</h1><p class="sub">${all.length?t('likedS'):t('likedEmpty')}</p>`+
    (all.length?all.map((o,i)=>`<div class="row ${i?'':'top1'}" data-k="${esc(o.k)}">
      <a href="${esc(o.url)}" target="_blank" rel="noopener nofollow">
-     <div class="ava" style="--hue:${hue(o.bank)}">${ini(o.bank)}</div>
+     ${logo(o.bank)}
      <div class="t"><b>${esc(o.bank)}</b><small>${esc(o.product[lang])}</small></div>
      <div class="n"><b class="mono">${o.category==='card'?pct(o.rateMin)+'%':nf(o.pay)}</b><small>${o.category==='card'?t('rate'):pct(o.rateMin)+'% · MDL/'+t('mo')}</small></div></a>
      <button class="x" aria-label="${t('skip')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')
@@ -438,12 +449,14 @@ function drawSheet(){
   const a=$('#amt');a.min=c.min;a.max=c.max;a.step=c.step;a.value=D.amount;$('#amtOut').textContent=nf(D.amount)+' MDL';
   $('#termBox').style.display=c.terms.length?'':'none';
   $('#terms').innerHTML=c.terms.map(m=>`<button class="${m===D.term?'on':''}" data-m="${m}">${D.cat==='mortgage'?m/12+' '+t('years'):m}</button>`).join('');
+  const u=$('#unsec');u.style.display=D.cat==='consumer'?'':'none';u.classList.toggle('on',!!D.unsecured);u.setAttribute('aria-pressed',!!D.unsecured);u.textContent=t('unsecured');
   const n=match(D).length;$('#go').textContent=n?t('show')(n):t('none');
 }
 function openSheet(){D={...P};drawSheet();$('#app').classList.add('open')}
 function closeSheet(){$('#app').classList.remove('open')}
-$('#pill').onclick=openSheet;$('#scrim').onclick=()=>{if(!firstRun)closeSheet()};
-$('#segCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;D.cat=b.dataset.c;D.amount=CAT[D.cat].def;D.term=CAT[D.cat].defTerm;drawSheet()};
+$('#filters').onclick=openSheet;$('#scrim').onclick=closeSheet;
+$('#segCat').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;D.cat=b.dataset.c;D.amount=CAT[D.cat].def;D.term=CAT[D.cat].defTerm;D.unsecured=D.cat==='consumer';drawSheet()};
+$('#unsec').onclick=()=>{D.unsecured=!D.unsecured;drawSheet()};
 $('#terms').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;D.term=+b.dataset.m;drawSheet()};
 $('#amt').oninput=e=>{D.amount=+e.target.value;$('#amtOut').textContent=nf(D.amount)+' MDL';const n=match(D).length;$('#go').textContent=n?t('show')(n):t('none')};
 $('#go').onclick=()=>{P={...D};store.set('params',P);firstRun=false;hidden.clear();closeSheet();show('feed');renderFeed()};
@@ -461,7 +474,7 @@ $('#refresh').onclick=async()=>{
 (async()=>{
   i18n();
   try{await load()}catch(e){$('#feed').innerHTML='<section class="slide"><div class="end"><h2>:(</h2><p>offers-data</p></div></section>';return}
-  renderFeed();if(firstRun)openSheet();
+  renderFeed();nudge();
 })();
 </script>
 </body>
